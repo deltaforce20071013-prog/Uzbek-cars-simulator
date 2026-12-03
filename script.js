@@ -310,17 +310,16 @@ async function startGame() {
         // Modelda rul x=-0.35, y≈0.06, z≈-0.8
         // Haydovchi ko‘zi ruldan yuqoriroq va orqaroqda.
         interiorPosition = modelPoint(
-            -0.35,
-            0.58,
-            -0.25
-        );
+    -0.35,
+    0.48,
+    -0.55
+);
 
-        // Old panel va old oyna tomonga qarash
-        interiorTarget = modelPoint(
-            -0.35,
-            0.50,
-            -1.80
-        );
+interiorTarget = modelPoint(
+    -0.35,
+    0.48,
+    -2.50
+);
 
         // ORBIT CONTROLS
         controls = new OrbitControls(
