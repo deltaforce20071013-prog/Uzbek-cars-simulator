@@ -3,15 +3,20 @@
 <html lang="uz">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <meta name="viewport"
+          content="width=device-width,
+          initial-scale=1.0,
+          maximum-scale=1.0,
+          user-scalable=no,
+          viewport-fit=cover">
 
     <meta name="theme-color" content="#080b10">
 
     <title>Uzbekistan Car Simulator 3D</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 
-    <!-- THREE.JS MODUL MANZILI -->
     <script type="importmap">
     {
         "imports": {
@@ -23,6 +28,7 @@
 
 <body>
 
+    <!-- YUKLANISH EKRANI -->
     <div id="loading">
         <div class="loader"></div>
 
@@ -39,18 +45,26 @@
         <span id="progress-value">0%</span>
     </div>
 
-    <div id="game">
+    <!-- GORIZONTAL EKRAN ESLATMASI -->
+    <div id="rotate-message">
+        <div class="rotate-icon">📱</div>
+        <h2>TELEFONNI BURING</h2>
+        <p>O‘yinni qulay o‘ynash uchun telefonni gorizontal holatga o‘tkazing.</p>
+    </div>
 
-        <div id="top-info">
+    <!-- ASOSIY O‘YIN -->
+    <main id="game">
+
+        <header id="top-info">
             <span>UZBEKISTAN CAR SIMULATOR</span>
             <span>COBALT EDITION</span>
-        </div>
+        </header>
 
         <div id="scene"></div>
 
-    </div>
+    </main>
 
-    <script type="module" src="script.js?v=6"></script>
+    <script type="module" src="script.js?v=7"></script>
 
 </body>
 </html>
