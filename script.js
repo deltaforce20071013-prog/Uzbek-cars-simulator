@@ -9,14 +9,14 @@ let car = null;
 
 let cameraMode = 'outside';
 let outsidePosition, outsideTarget;
-let interiorPosition, interiorTarget;
+let interiorPosition;
 
 let baseTheta = 0;
 let basePhi = Math.PI / 2;
 let yawOffset = 0;
 let pitchOffset = 0;
 
-let dragging = false;
+let activePointer = null;
 let previousX = 0;
 let previousY = 0;
 
@@ -33,31 +33,34 @@ if (!sceneElement) {
     document.body.appendChild(sceneElement);
 }
 
-// SAHNA
 sceneElement.style.cssText = `
     position:fixed;
     inset:0;
     width:100%;
     height:100%;
     overflow:hidden;
+    touch-action:none;
 `;
+
+// ESKI TUGMALAR BO‘LSA, O‘CHIRISH
+document.getElementById('camera-panel')?.remove();
 
 // KAMERA TUGMALARI
 const panel = document.createElement('div');
+panel.id = 'camera-panel';
 
 panel.style.cssText = `
     position:fixed;
-    bottom:22px;
+    bottom:18px;
     left:50%;
     transform:translateX(-50%);
     display:none;
     gap:12px;
-    z-index:999999;
+    z-index:100;
 `;
 
 function createButton(label) {
     const button = document.createElement('button');
-
     button.textContent = label;
 
     button.style.cssText = `
@@ -65,12 +68,12 @@ function createButton(label) {
         color:white;
         border:2px solid white;
         border-radius:14px;
-        padding:13px 20px;
-        min-width:120px;
+        padding:12px 20px;
+        min-width:115px;
         font-size:16px;
         font-weight:bold;
         cursor:pointer;
-        box-shadow:0 4px 12px #0008;
+        touch-action:manipulation;
     `;
 
     panel.appendChild(button);
@@ -90,19 +93,10 @@ function updateButtons() {
         cameraMode === 'interior' ? '#1675db' : '#14243a';
 }
 
-// YUKLANISH FOIZI
 function progress(value, message) {
-    if (progressBar) {
-        progressBar.style.width = value + '%';
-    }
-
-    if (progressValue) {
-        progressValue.textContent = value + '%';
-    }
-
-    if (loadingText) {
-        loadingText.textContent = message;
-    }
+    if (progressBar) progressBar.style.width = value + '%';
+    if (progressValue) progressValue.textContent = value + '%';
+    if (loadingText) loadingText.textContent = message;
 }
 
 // SALON KAMERASINING QARASH YO‘NALISHI
@@ -123,7 +117,7 @@ function updateInteriorLook() {
 
     const target = interiorPosition.clone().add(direction);
 
-    // Kamera pozitsiyasi o‘zgarmaydi
+    // POZITSIYA DOIM BIR XIL
     camera.position.copy(interiorPosition);
     camera.lookAt(target);
 }
@@ -139,7 +133,6 @@ function switchCamera(mode) {
         camera.updateProjectionMatrix();
 
         controls.enabled = true;
-
         camera.position.copy(outsidePosition);
         controls.target.copy(outsideTarget);
         controls.update();
@@ -151,7 +144,6 @@ function switchCamera(mode) {
 
         controls.enabled = false;
 
-        // Har safar salon rejimiga kirganda markaziy qarash
         yawOffset = 0;
         pitchOffset = 0;
 
@@ -164,16 +156,13 @@ function switchCamera(mode) {
 outsideButton.onclick = () => switchCamera('outside');
 interiorButton.onclick = () => switchCamera('interior');
 
-// ASOSIY O‘YIN
 async function startGame() {
     try {
         progress(5, '3D dvigatel ishga tushmoqda...');
 
-        // SAHNA
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x9db5c9);
 
-        // KAMERA
         camera = new THREE.PerspectiveCamera(
             55,
             window.innerWidth / window.innerHeight,
@@ -183,7 +172,6 @@ async function startGame() {
 
         camera.position.set(7, 3.5, 8);
 
-        // RENDERER
         renderer = new THREE.WebGLRenderer({
             antialias: true,
             powerPreference: 'high-performance'
@@ -202,7 +190,12 @@ async function startGame() {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.shadowMap.enabled = true;
 
-        renderer.domElement.style.touchAction = 'none';
+        renderer.domElement.style.cssText = `
+            display:block;
+            width:100%;
+            height:100%;
+            touch-action:none;
+        `;
 
         sceneElement.appendChild(renderer.domElement);
 
@@ -223,7 +216,6 @@ async function startGame() {
         sunlight.position.set(30, 50, 25);
         sunlight.castShadow = true;
         sunlight.shadow.mapSize.set(2048, 2048);
-
         scene.add(sunlight);
 
         // YER
@@ -238,7 +230,6 @@ async function startGame() {
         ground.rotation.x = -Math.PI / 2;
         ground.position.y = -0.02;
         ground.receiveShadow = true;
-
         scene.add(ground);
 
         // ZIP YUKLASH
@@ -264,29 +255,23 @@ async function startGame() {
         );
 
         if (!modelFile) {
-            throw new Error('ZIP ichida GLB model topilmadi.');
+            throw new Error('GLB model topilmadi.');
         }
 
         const modelBuffer = await modelFile.async('arraybuffer');
 
-        // GLB YUKLASH
+        // GLB
         progress(55, 'Cobalt 3D modeli ochilmoqda...');
 
         const loader = new GLTFLoader();
 
         const gltf = await new Promise((resolve, reject) => {
-            loader.parse(
-                modelBuffer,
-                '',
-                resolve,
-                reject
-            );
+            loader.parse(modelBuffer, '', resolve, reject);
         });
 
         car = gltf.scene;
         car.updateMatrixWorld(true);
 
-        // MODEL O‘LCHAMI
         const originalBox = new THREE.Box3()
             .setFromObject(car);
 
@@ -330,14 +315,10 @@ async function startGame() {
 
             const name = object.name.toLowerCase();
 
-            const isWindshield =
-                name.includes('windscreen');
-
-            const isDoorGlass =
-                name.includes('door') &&
-                name.includes('glass');
-
-            if (isWindshield || isDoorGlass) {
+            if (
+                name.includes('windscreen') ||
+                (name.includes('door') && name.includes('glass'))
+            ) {
                 object.material = glassMaterial;
                 object.renderOrder = 2;
             }
@@ -345,7 +326,7 @@ async function startGame() {
 
         scene.add(car);
 
-        // MODEL KOORDINATALARINI WORLD KOORDINATALARIGA O‘TKAZISH
+        // MODEL KOORDINATALARI
         function modelPoint(x, y, z) {
             return new THREE.Vector3(
                 (x - originalCenter.x) * scale,
@@ -355,9 +336,7 @@ async function startGame() {
         }
 
         // TASHQI KAMERA
-        outsidePosition = new THREE.Vector3(
-            7, 3.5, 8
-        );
+        outsidePosition = new THREE.Vector3(7, 3.5, 8);
 
         outsideTarget = new THREE.Vector3(
             0,
@@ -365,22 +344,19 @@ async function startGame() {
             0
         );
 
-        // SALON KAMERASI
-        // Oldingi balandlikdan pastroq qilindi.
-        // X va Z koordinatalari o‘zgarmadi.
+        // PASTROQ HAYDOVCHI KAMERASI
         interiorPosition = modelPoint(
             -0.35,
-            0.34,
+            0.25,
             -0.55
         );
 
-        interiorTarget = modelPoint(
+        const interiorTarget = modelPoint(
             -0.35,
-            0.34,
+            0.25,
             -2.50
         );
 
-        // BOSHLANG‘ICH QARASH YO‘NALISHI
         const baseDirection = new THREE.Vector3()
             .subVectors(interiorTarget, interiorPosition)
             .normalize();
@@ -404,79 +380,66 @@ async function startGame() {
         controls.target.copy(outsideTarget);
         controls.update();
 
-        // SALONDA BOSHQANI SURIB QARASH
-        renderer.domElement.addEventListener(
-            'pointerdown',
-            event => {
-                if (cameraMode !== 'interior') return;
+        // SALONDA BARMOQ BILAN QARASH
+        const canvas = renderer.domElement;
 
-                dragging = true;
+        canvas.addEventListener('pointerdown', event => {
+            if (cameraMode !== 'interior') return;
 
-                previousX = event.clientX;
-                previousY = event.clientY;
+            activePointer = event.pointerId;
+            previousX = event.clientX;
+            previousY = event.clientY;
 
-                renderer.domElement.setPointerCapture(
-                    event.pointerId
-                );
+            try {
+                canvas.setPointerCapture(event.pointerId);
+            } catch (error) {}
 
-                event.preventDefault();
+            event.preventDefault();
+        });
+
+        canvas.addEventListener('pointermove', event => {
+            if (
+                cameraMode !== 'interior' ||
+                activePointer !== event.pointerId
+            ) {
+                return;
             }
-        );
 
-        renderer.domElement.addEventListener(
-            'pointermove',
-            event => {
-                if (!dragging || cameraMode !== 'interior') {
-                    return;
-                }
+            const deltaX = event.clientX - previousX;
+            const deltaY = event.clientY - previousY;
 
-                const deltaX = event.clientX - previousX;
-                const deltaY = event.clientY - previousY;
+            previousX = event.clientX;
+            previousY = event.clientY;
 
-                previousX = event.clientX;
-                previousY = event.clientY;
+            yawOffset -= deltaX * 0.006;
+            pitchOffset += deltaY * 0.004;
 
-                // Chap-o‘ng va yuqori-pastga qarash
-                yawOffset -= deltaX * 0.004;
-                pitchOffset += deltaY * 0.003;
+            // Yon tomonlarga qarash chegarasi
+            yawOffset = THREE.MathUtils.clamp(
+                yawOffset,
+                -2.8,
+                2.8
+            );
 
-                // Qarash chegaralari
-                yawOffset = THREE.MathUtils.clamp(
-                    yawOffset,
-                    -1.45,
-                    1.45
-                );
+            pitchOffset = THREE.MathUtils.clamp(
+                pitchOffset,
+                -0.65,
+                0.65
+            );
 
-                pitchOffset = THREE.MathUtils.clamp(
-                    pitchOffset,
-                    -0.55,
-                    0.55
-                );
+            updateInteriorLook();
+            event.preventDefault();
+        });
 
-                updateInteriorLook();
-
-                event.preventDefault();
+        function stopLook(event) {
+            if (activePointer === event.pointerId) {
+                activePointer = null;
             }
-        );
-
-        function stopDragging() {
-            dragging = false;
         }
 
-        renderer.domElement.addEventListener(
-            'pointerup',
-            stopDragging
-        );
-
-        renderer.domElement.addEventListener(
-            'pointercancel',
-            stopDragging
-        );
-
-        renderer.domElement.addEventListener(
-            'lostpointercapture',
-            stopDragging
-        );
+        canvas.addEventListener('pointerup', stopLook);
+        canvas.addEventListener('pointercancel', stopLook);
+        canvas.addEventListener('lostpointercapture', stopLook);
 
         // EKRAN O‘ZGARISHI
         window.addEventListener('resize', () => {
@@ -504,7 +467,7 @@ async function startGame() {
 
         animate();
 
-        // YUKLANISH TUGADI
+        // LOADING YOPILADI, KEYIN TUGMALAR CHIQADI
         progress(100, 'Cobalt tayyor!');
 
         setTimeout(() => {
@@ -512,13 +475,12 @@ async function startGame() {
                 loading.style.display = 'none';
             }
 
-            // Tugmalar faqat yuklanishdan keyin chiqadi
             panel.style.display = 'flex';
+            switchCamera('outside');
 
-        }, 700);
+        }, 900);
 
-        console.log('Cobalt muvaffaqiyatli yuklandi.');
-        console.log('Salon kamerasi tayyor.');
+        console.log('Cobalt tayyor.');
 
     } catch (error) {
         console.error('SIMULATOR ERROR:', error);
