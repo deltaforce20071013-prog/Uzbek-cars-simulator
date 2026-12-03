@@ -1,105 +1,224 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+
+import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
+
+// ELEMENTLAR
 const loading = document.getElementById('loading');
 const progressBar = document.getElementById('progress-bar');
 const progressValue = document.getElementById('progress-value');
 const loadingText = document.getElementById('loading-text');
 const sceneElement = document.getElementById('scene');
 
-function setProgress(value, message) {
+function progress(value, message) {
     progressBar.style.width = value + '%';
     progressValue.textContent = value + '%';
     loadingText.textContent = message;
 }
 
+// ASOSIY SAHNA
 async function startGame() {
     try {
-        setProgress(15, '3D dvigatel yuklanmoqda...');
+        progress(5, '3D dvigatel ishga tushmoqda...');
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x9eb8cf);
-        scene.fog = new THREE.Fog(0x9eb8cf, 120, 350);
-
-        setProgress(35, 'Kamera sozlanmoqda...');
+        scene.background = new THREE.Color(0x9db5c9);
+        scene.fog = new THREE.Fog(0x9db5c9, 100, 250);
 
         const camera = new THREE.PerspectiveCamera(
-            60,
+            55,
             window.innerWidth / window.innerHeight,
             0.1,
-            1000
+            500
         );
 
-        camera.position.set(35, 30, 45);
-        camera.lookAt(0, 0, 0);
-
-        setProgress(50, 'Grafika sozlanmoqda...');
+        camera.position.set(7, 4, 8);
 
         const renderer = new THREE.WebGLRenderer({
             antialias: true,
             powerPreference: 'high-performance'
         });
 
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+
         renderer.setPixelRatio(
             Math.min(window.devicePixelRatio, 1.5)
         );
 
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1;
 
         sceneElement.appendChild(renderer.domElement);
 
-        setProgress(70, 'Yorug‘lik tizimi yaratilmoqda...');
+        // KAMERA BOSHQARUVI
+        const controls = new OrbitControls(
+            camera,
+            renderer.domElement
+        );
 
-        const ambient = new THREE.HemisphereLight(
+        controls.target.set(0, 1, 0);
+        controls.enableDamping = true;
+        controls.minDistance = 4;
+        controls.maxDistance = 35;
+        controls.maxPolarAngle = Math.PI / 2.05;
+
+        // YORUG'LIK
+        const hemisphere = new THREE.HemisphereLight(
             0xffffff,
-            0x657080,
+            0x59616b,
             2
         );
 
-        scene.add(ambient);
+        scene.add(hemisphere);
 
-        const sun = new THREE.DirectionalLight(
+        const sunlight = new THREE.DirectionalLight(
             0xffffff,
             3
         );
 
-        sun.position.set(40, 70, 30);
-        sun.castShadow = true;
-        sun.shadow.mapSize.set(1024, 1024);
+        sunlight.position.set(30, 50, 25);
+        sunlight.castShadow = true;
+        sunlight.shadow.mapSize.set(2048, 2048);
 
-        scene.add(sun);
+        sunlight.shadow.camera.left = -20;
+        sunlight.shadow.camera.right = 20;
+        sunlight.shadow.camera.top = 20;
+        sunlight.shadow.camera.bottom = -20;
 
-        setProgress(85, '3D muhit tayyorlanmoqda...');
+        scene.add(sunlight);
 
-        const groundGeometry = new THREE.PlaneGeometry(
-            100,
-            100
-        );
-
-        const groundMaterial = new THREE.MeshStandardMaterial({
-            color: 0x45494e,
-            roughness: 0.9,
-            metalness: 0
-        });
-
+        // 100x100 METR SINOV MAYDONI
         const ground = new THREE.Mesh(
-            groundGeometry,
-            groundMaterial
+            new THREE.PlaneGeometry(100, 100),
+            new THREE.MeshStandardMaterial({
+                color: 0x42474c,
+                roughness: 0.95,
+                metalness: 0
+            })
         );
 
         ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.02;
         ground.receiveShadow = true;
 
         scene.add(ground);
 
-        setProgress(100, 'Tayyor!');
+        progress(15, 'Cobalt modeli qidirilmoqda...');
 
+        // ZIP FAYLNI YUKLASH
+        const zipURL =
+            './assets/cars/cobalt/cobalt_model.zip';
+
+        const response = await fetch(zipURL);
+
+        if (!response.ok) {
+            throw new Error(
+                'ZIP fayl topilmadi. GitHub manzilini tekshiring.'
+            );
+        }
+
+        const zipBuffer = await response.arrayBuffer();
+
+        progress(35, 'Cobalt arxivi ochilmoqda...');
+
+        // ZIPNI OCHISH
+        const zip = await JSZip.loadAsync(zipBuffer);
+
+        const modelFile = Object.values(zip.files).find(
+            file =>
+                !file.dir &&
+                file.name.toLowerCase().endsWith('.glb')
+        );
+
+        if (!modelFile) {
+            throw new Error('ZIP ichida GLB model topilmadi.');
+        }
+
+        const modelBuffer =
+            await modelFile.async('arraybuffer');
+
+        progress(55, 'Haqiqiy Cobalt 3D modeli yuklanmoqda...');
+
+        // GLB MODELINI OCHISH
+        const loader = new GLTFLoader();
+
+        const gltf = await new Promise((resolve, reject) => {
+            loader.parse(
+                modelBuffer,
+                '',
+                resolve,
+                reject
+            );
+        });
+
+        const car = gltf.scene;
+
+        // MODEL O'LCHAMINI SOZLASH
+        car.updateMatrixWorld(true);
+
+        const originalBox = new THREE.Box3()
+            .setFromObject(car);
+
+        const originalSize = new THREE.Vector3();
+
+        originalBox.getSize(originalSize);
+
+        const horizontalSize = Math.max(
+            originalSize.x,
+            originalSize.z
+        );
+
+        if (horizontalSize <= 0) {
+            throw new Error('Model o‘lchamini aniqlab bo‘lmadi.');
+        }
+
+        // Taxminiy 4.5 metr uzunlikka moslashtirish
+        const scale = 4.5 / horizontalSize;
+
+        car.scale.setScalar(scale);
+
+        car.updateMatrixWorld(true);
+
+        const box = new THREE.Box3()
+            .setFromObject(car);
+
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+
+        car.position.x -= center.x;
+        car.position.z -= center.z;
+        car.position.y -= box.min.y;
+
+        // SOYALAR
+        car.traverse(object => {
+            if (object.isMesh) {
+                object.castShadow = true;
+                object.receiveShadow = true;
+            }
+        });
+
+        scene.add(car);
+
+        progress(85, 'Cobalt sahnaga joylashtirilmoqda...');
+
+        // KAMERA
+        controls.target.set(0, 1, 0);
+        camera.position.set(7, 3.5, 8);
+        controls.update();
+
+        progress(100, 'Cobalt tayyor!');
+
+        // EKRAN O'LCHAMI
         window.addEventListener('resize', () => {
             camera.aspect =
                 window.innerWidth / window.innerHeight;
@@ -112,8 +231,12 @@ async function startGame() {
             );
         });
 
+        // O'YIN SIKLI
         function animate() {
             requestAnimationFrame(animate);
+
+            controls.update();
+
             renderer.render(scene, camera);
         }
 
@@ -121,12 +244,18 @@ async function startGame() {
 
         setTimeout(() => {
             loading.style.display = 'none';
-        }, 500);
+        }, 700);
+
+        console.log('Cobalt muvaffaqiyatli yuklandi!');
+        console.log('Model o‘lchami:', originalSize);
 
     } catch (error) {
         console.error(error);
+
         loadingText.textContent =
             'Xatolik: ' + error.message;
+
+        progressValue.textContent = 'XATO';
     }
 }
 
