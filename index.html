@@ -4,30 +4,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
     <meta name="theme-color" content="#080b10">
+
     <title>Uzbekistan Car Simulator 3D</title>
+
     <link rel="stylesheet" href="style.css">
+
+    <!-- THREE.JS MODUL MANZILI -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+    }
+    </script>
 </head>
+
 <body>
 
     <div id="loading">
         <div class="loader"></div>
+
         <h2>UZBEKISTAN CAR SIMULATOR</h2>
-        <p id="loading-text">3D dvigatel ishga tushmoqda...</p>
+
+        <p id="loading-text">
+            3D dvigatel ishga tushmoqda...
+        </p>
+
         <div class="progress">
             <div id="progress-bar"></div>
         </div>
+
         <span id="progress-value">0%</span>
     </div>
 
     <div id="game">
+
         <div id="top-info">
             <span>UZBEKISTAN CAR SIMULATOR</span>
             <span>COBALT EDITION</span>
         </div>
+
         <div id="scene"></div>
+
     </div>
 
     <script type="module" src="script.js"></script>
+
 </body>
 </html>
