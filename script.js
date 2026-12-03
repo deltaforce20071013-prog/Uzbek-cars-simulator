@@ -1,66 +1,76 @@
 
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-
-import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
-
-import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
-
-// ELEMENTLAR
-const loading = document.getElementById('loading');
-const progressBar = document.getElementById('progress-bar');
-const progressValue = document.getElementById('progress-value');
-const loadingText = document.getElementById('loading-text');
-const sceneElement = document.getElementById('scene');
-
-function progress(value, message) {
-    progressBar.style.width = value + '%';
-    progressValue.textContent = value + '%';
-    loadingText.textContent = message;
-}
-
-// ASOSIY SAHNA
 async function startGame() {
+    const loadingText = document.getElementById('loading-text');
+    const progressBar = document.getElementById('progress-bar');
+    const progressValue = document.getElementById('progress-value');
+    const loading = document.getElementById('loading');
+    const sceneElement = document.getElementById('scene');
+
+    function progress(value, message) {
+        progressBar.style.width = value + '%';
+        progressValue.textContent = value + '%';
+        loadingText.textContent = message;
+    }
+
     try {
-        progress(5, '3D dvigatel ishga tushmoqda...');
+        progress(2, 'Three.js yuklanmoqda...');
+
+        const THREE = await import(
+            'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
+        );
+
+        progress(10, 'GLTFLoader yuklanmoqda...');
+
+        const { GLTFLoader } = await import(
+            'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'
+        );
+
+        progress(15, 'Kamera moduli yuklanmoqda...');
+
+        const { OrbitControls } = await import(
+            'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js'
+        );
+
+        progress(20, 'ZIP moduli yuklanmoqda...');
+
+        const zipModule = await import(
+            'https://esm.sh/jszip@3.10.1'
+        );
+
+        const JSZip = zipModule.default;
+
+        progress(25, '3D sahna yaratilmoqda...');
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x9db5c9);
-        scene.fog = new THREE.Fog(0x9db5c9, 100, 250);
 
         const camera = new THREE.PerspectiveCamera(
             55,
-            window.innerWidth / window.innerHeight,
+            innerWidth / innerHeight,
             0.1,
             500
         );
 
-        camera.position.set(7, 4, 8);
+        camera.position.set(7, 3.5, 8);
 
         const renderer = new THREE.WebGLRenderer({
             antialias: true,
             powerPreference: 'high-performance'
         });
 
-        renderer.setSize(
-            window.innerWidth,
-            window.innerHeight
-        );
-
+        renderer.setSize(innerWidth, innerHeight);
         renderer.setPixelRatio(
-            Math.min(window.devicePixelRatio, 1.5)
+            Math.min(devicePixelRatio, 1.5)
         );
 
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1;
 
+        sceneElement.innerHTML = '';
         sceneElement.appendChild(renderer.domElement);
 
-        // KAMERA BOSHQARUVI
         const controls = new OrbitControls(
             camera,
             renderer.domElement
@@ -68,54 +78,44 @@ async function startGame() {
 
         controls.target.set(0, 1, 0);
         controls.enableDamping = true;
-        controls.minDistance = 4;
-        controls.maxDistance = 35;
-        controls.maxPolarAngle = Math.PI / 2.05;
+        controls.minDistance = 3;
+        controls.maxDistance = 30;
 
         // YORUG'LIK
-        const hemisphere = new THREE.HemisphereLight(
-            0xffffff,
-            0x59616b,
-            2
+        scene.add(
+            new THREE.HemisphereLight(
+                0xffffff,
+                0x59616b,
+                2
+            )
         );
 
-        scene.add(hemisphere);
-
-        const sunlight = new THREE.DirectionalLight(
+        const sun = new THREE.DirectionalLight(
             0xffffff,
             3
         );
 
-        sunlight.position.set(30, 50, 25);
-        sunlight.castShadow = true;
-        sunlight.shadow.mapSize.set(2048, 2048);
+        sun.position.set(30, 50, 25);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(1024, 1024);
+        scene.add(sun);
 
-        sunlight.shadow.camera.left = -20;
-        sunlight.shadow.camera.right = 20;
-        sunlight.shadow.camera.top = 20;
-        sunlight.shadow.camera.bottom = -20;
-
-        scene.add(sunlight);
-
-        // 100x100 METR SINOV MAYDONI
+        // SINOV MAYDONI
         const ground = new THREE.Mesh(
             new THREE.PlaneGeometry(100, 100),
             new THREE.MeshStandardMaterial({
                 color: 0x42474c,
-                roughness: 0.95,
-                metalness: 0
+                roughness: 0.95
             })
         );
 
         ground.rotation.x = -Math.PI / 2;
         ground.position.y = -0.02;
         ground.receiveShadow = true;
-
         scene.add(ground);
 
-        progress(15, 'Cobalt modeli qidirilmoqda...');
+        progress(30, 'Cobalt ZIP fayli yuklanmoqda...');
 
-        // ZIP FAYLNI YUKLASH
         const zipURL =
             './assets/cars/cobalt/cobalt_model.zip';
 
@@ -123,15 +123,16 @@ async function startGame() {
 
         if (!response.ok) {
             throw new Error(
-                'ZIP fayl topilmadi. GitHub manzilini tekshiring.'
+                'ZIP yuklanmadi. HTTP: ' + response.status
             );
         }
 
+        progress(35, 'ZIP fayli o‘qilmoqda...');
+
         const zipBuffer = await response.arrayBuffer();
 
-        progress(35, 'Cobalt arxivi ochilmoqda...');
+        progress(45, 'Cobalt arxivi ochilmoqda...');
 
-        // ZIPNI OCHISH
         const zip = await JSZip.loadAsync(zipBuffer);
 
         const modelFile = Object.values(zip.files).find(
@@ -141,15 +142,16 @@ async function startGame() {
         );
 
         if (!modelFile) {
-            throw new Error('ZIP ichida GLB model topilmadi.');
+            throw new Error('Arxiv ichida GLB topilmadi.');
         }
+
+        progress(55, 'GLB fayli ajratilmoqda...');
 
         const modelBuffer =
             await modelFile.async('arraybuffer');
 
-        progress(55, 'Haqiqiy Cobalt 3D modeli yuklanmoqda...');
+        progress(65, 'Cobalt 3D modeli qayta ishlanmoqda...');
 
-        // GLB MODELINI OCHISH
         const loader = new GLTFLoader();
 
         const gltf = await new Promise((resolve, reject) => {
@@ -161,45 +163,34 @@ async function startGame() {
             );
         });
 
+        progress(85, 'Cobalt sahnaga joylashtirilmoqda...');
+
         const car = gltf.scene;
 
-        // MODEL O'LCHAMINI SOZLASH
-        car.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(car);
+        const size = new THREE.Vector3();
 
-        const originalBox = new THREE.Box3()
-            .setFromObject(car);
+        box.getSize(size);
 
-        const originalSize = new THREE.Vector3();
+        const horizontalSize = Math.max(size.x, size.z);
 
-        originalBox.getSize(originalSize);
-
-        const horizontalSize = Math.max(
-            originalSize.x,
-            originalSize.z
-        );
-
-        if (horizontalSize <= 0) {
-            throw new Error('Model o‘lchamini aniqlab bo‘lmadi.');
+        if (!horizontalSize) {
+            throw new Error('Model o‘lchami noto‘g‘ri.');
         }
 
-        // Taxminiy 4.5 metr uzunlikka moslashtirish
-        const scale = 4.5 / horizontalSize;
-
-        car.scale.setScalar(scale);
+        car.scale.setScalar(4.5 / horizontalSize);
 
         car.updateMatrixWorld(true);
 
-        const box = new THREE.Box3()
-            .setFromObject(car);
-
+        const finalBox = new THREE.Box3().setFromObject(car);
         const center = new THREE.Vector3();
-        box.getCenter(center);
+
+        finalBox.getCenter(center);
 
         car.position.x -= center.x;
         car.position.z -= center.z;
-        car.position.y -= box.min.y;
+        car.position.y -= finalBox.min.y;
 
-        // SOYALAR
         car.traverse(object => {
             if (object.isMesh) {
                 object.castShadow = true;
@@ -209,53 +200,38 @@ async function startGame() {
 
         scene.add(car);
 
-        progress(85, 'Cobalt sahnaga joylashtirilmoqda...');
-
-        // KAMERA
         controls.target.set(0, 1, 0);
         camera.position.set(7, 3.5, 8);
         controls.update();
 
         progress(100, 'Cobalt tayyor!');
 
-        // EKRAN O'LCHAMI
-        window.addEventListener('resize', () => {
-            camera.aspect =
-                window.innerWidth / window.innerHeight;
-
-            camera.updateProjectionMatrix();
-
-            renderer.setSize(
-                window.innerWidth,
-                window.innerHeight
-            );
-        });
-
-        // O'YIN SIKLI
         function animate() {
             requestAnimationFrame(animate);
-
             controls.update();
-
             renderer.render(scene, camera);
         }
 
         animate();
 
+        window.addEventListener('resize', () => {
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth, innerHeight);
+        });
+
         setTimeout(() => {
             loading.style.display = 'none';
         }, 700);
 
-        console.log('Cobalt muvaffaqiyatli yuklandi!');
-        console.log('Model o‘lchami:', originalSize);
-
     } catch (error) {
-        console.error(error);
+        console.error('SIMULATOR ERROR:', error);
 
         loadingText.textContent =
-            'Xatolik: ' + error.message;
+            'XATOLIK: ' + error.message;
 
         progressValue.textContent = 'XATO';
+        progressBar.style.width = '100%';
     }
 }
 
