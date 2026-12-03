@@ -1,29 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport"
-          content="width=device-width,
-          initial-scale=1.0,
-          maximum-scale=1.0,
-          user-scalable=no,
-          viewport-fit=cover">
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
     <meta name="theme-color" content="#080b10">
-
     <title>Uzbekistan Car Simulator 3D</title>
 
-    <link rel="stylesheet" href="style.css?v=2">
-
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
-        }
-    }
-    </script>
+    <link rel="stylesheet" href="style.css?v=10">
 </head>
 
 <body>
@@ -33,10 +18,7 @@
         <div class="loader"></div>
 
         <h2>UZBEKISTAN CAR SIMULATOR</h2>
-
-        <p id="loading-text">
-            3D dvigatel ishga tushmoqda...
-        </p>
+        <p id="loading-text">3D dvigatel ishga tushmoqda...</p>
 
         <div class="progress">
             <div id="progress-bar"></div>
@@ -45,26 +27,30 @@
         <span id="progress-value">0%</span>
     </div>
 
-    <!-- GORIZONTAL EKRAN ESLATMASI -->
-    <div id="rotate-message">
-        <div class="rotate-icon">📱</div>
-        <h2>TELEFONNI BURING</h2>
-        <p>O‘yinni qulay o‘ynash uchun telefonni gorizontal holatga o‘tkazing.</p>
-    </div>
-
-    <!-- ASOSIY O‘YIN -->
+    <!-- O'YIN -->
     <main id="game">
 
-        <header id="top-info">
+        <div id="top-info">
             <span>UZBEKISTAN CAR SIMULATOR</span>
             <span>COBALT EDITION</span>
-        </header>
+        </div>
 
         <div id="scene"></div>
 
+        <!-- KAMERA TUGMALARI -->
+        <div id="camera-panel" hidden>
+            <button id="outside-button" class="camera-button active">
+                🚘 Tashqi
+            </button>
+
+            <button id="interior-button" class="camera-button">
+                🎮 Salon
+            </button>
+        </div>
+
     </main>
 
-    <script type="module" src="script.js?v=9"></script>
+    <script type="module" src="script.js?v=10"></script>
 
 </body>
 </html>
